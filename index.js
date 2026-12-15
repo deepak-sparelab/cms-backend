@@ -7,6 +7,9 @@ const authRoutes = require("./routes/AuthRoutes");
 const contentRoutes = require("./routes/ContentRoutes");
 const publicRoutes = require("./routes/PublicRoutes");
 const { errorHandler, fail } = require("./routes/http");
+const {cors}= require("cors")
+
+
 
 function createApp(services) {
   const app = express();
@@ -28,6 +31,8 @@ function createApp(services) {
     res.set("Cache-Control", "no-store");
     next();
   });
+
+  app.use(cors())
 
   app.get("/api/v1/health", health);
   app.use("/api/v1/auth", authRoutes(auth));
