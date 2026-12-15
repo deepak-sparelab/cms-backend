@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+
+QA-CHECKLIST.html
+FRONTEND-PRD.md
+endpoints.test.cjs

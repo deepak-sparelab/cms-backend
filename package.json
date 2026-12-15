@@ -1,0 +1,45 @@
+{
+  "name": "cmsbackend",
+  "version": "1.0.0",
+  "description": "",
+  "license": "ISC",
+  "author": "deepak s",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "tsc --noEmit && node --test landing.test.cjs endpoints.test.cjs",
+    "typecheck": "tsc --noEmit",
+    "test:api": "node --test --test-reporter=spec endpoints.test.cjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1189.0",
+    "@aws-sdk/s3-request-presigner": "3.1189.0",
+    "argon2": "0.45.3",
+    "cookie-parser": "1.4.7",
+    "cors": "2.8.6",
+    "express": "5.3.0",
+    "express-rate-limit": "8.7.6",
+    "helmet": "9.0.0",
+    "jose": "6.3.1",
+    "jsonwebtoken": "9.0.3",
+    "multer": "2.5.0",
+    "nodemailer": "10.6.7",
+    "pg": "8.23.1",
+    "pino": "10.4.0",
+    "pino-http": "11.0.0",
+    "rate-limit-redis": "6.0.2",
+    "redis": "6.4.0",
+    "sharp": "0.35.6",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
+    "typescript": "^5.9.3"
+  }
+}

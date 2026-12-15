@@ -1,0 +1,2269 @@
+{
+  "info": {
+    "name": "SpareLab CMS v1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Set email and password locally in Variables. Send 01 Authentication > Login, then My permissions. Keep cookies enabled. Send Refresh token to renew access and 07 > Logout to end your session. No environment required. Send requests individually. Enable allowWrites only for disposable test data."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "origin",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "accessExpiresAt",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refreshExpiresAt",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sessionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "accountToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "newPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pageId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "slug",
+      "value": "home",
+      "type": "string"
+    },
+    {
+      "key": "scratchId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "scratchSlug",
+      "value": "qa-landing",
+      "type": "string"
+    },
+    {
+      "key": "heroTitle",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "publishReason",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "allowWrites",
+      "value": "false",
+      "type": "string"
+    },
+    {
+      "key": "pageDraft",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pageRevision",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pageETag",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pageCurrent",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pageVersionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "navigationDraft",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "navigationRevision",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "navigationETag",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "navigationCurrent",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "navigationVersionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "settingsDraft",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "settingsRevision",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "settingsETag",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "settingsCurrent",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "settingsVersionId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01  Authentication",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{{loginJson}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Set email and password in collection Variables. Postman saves the access token and keeps sparelab_refresh in its cookie jar."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get('email') || !pm.variables.get('password')) { console.warn('Set email and password in collection Variables first'); pm.execution.skipRequest(); }",
+                  "pm.variables.set('loginJson',JSON.stringify({email:pm.variables.get('email'),password:pm.variables.get('password')}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const d = pm.response.json().data;",
+                  "  const v = pm.collectionVariables;",
+                  "  pm.test('Bearer token and expiration', () => {",
+                  "    pm.expect(d.tokenType).to.eql('Bearer');",
+                  "    pm.expect(d.accessToken).to.be.a('string').and.not.empty;",
+                  "    pm.expect(d.expiresIn).to.eql(600);",
+                  "    pm.expect(Number.isFinite(Date.parse(d.refreshExpiresAt))).to.eql(true);",
+                  "  });",
+                  "  pm.test('HttpOnly refresh cookie', () => {",
+                  "    const cookie = pm.response.headers.get('Set-Cookie') || '';",
+                  "    pm.expect(cookie.startsWith('sparelab_refresh=') && cookie.includes('HttpOnly')).to.eql(true);",
+                  "    pm.expect(d).not.to.have.property('refreshToken');",
+                  "  });",
+                  "  v.set('accessToken', d.accessToken);",
+                  "  v.set('accessExpiresAt', new Date(Date.now() + d.expiresIn * 1000).toISOString());",
+                  "  v.set('refreshExpiresAt', d.refreshExpiresAt);",
+                  "} else if (pm.response.code === 401) {",
+                  "  ['accessToken','accessExpiresAt','refreshExpiresAt'].forEach(key => pm.collectionVariables.set(key, ''));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My permissions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My sessions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/sessions?limit=25",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/refresh",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "description": "Send after login with cookies enabled. Postman replaces the bearer token and refresh cookie."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const d = pm.response.json().data;",
+                  "  const v = pm.collectionVariables;",
+                  "  pm.test('Bearer token and expiration', () => {",
+                  "    pm.expect(d.tokenType).to.eql('Bearer');",
+                  "    pm.expect(d.accessToken).to.be.a('string').and.not.empty;",
+                  "    pm.expect(d.expiresIn).to.eql(600);",
+                  "    pm.expect(Number.isFinite(Date.parse(d.refreshExpiresAt))).to.eql(true);",
+                  "  });",
+                  "  pm.test('HttpOnly refresh cookie', () => {",
+                  "    const cookie = pm.response.headers.get('Set-Cookie') || '';",
+                  "    pm.expect(cookie.startsWith('sparelab_refresh=') && cookie.includes('HttpOnly')).to.eql(true);",
+                  "    pm.expect(d).not.to.have.property('refreshToken');",
+                  "  });",
+                  "  v.set('accessToken', d.accessToken);",
+                  "  v.set('accessExpiresAt', new Date(Date.now() + d.expiresIn * 1000).toISOString());",
+                  "  v.set('refreshExpiresAt', d.refreshExpiresAt);",
+                  "} else if (pm.response.code === 401) {",
+                  "  ['accessToken','accessExpiresAt','refreshExpiresAt'].forEach(key => pm.collectionVariables.set(key, ''));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02  Page selection",
+      "item": [
+        {
+          "name": "Select home",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/home",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "if (pm.response.code === 200) { const d = pm.response.json().data; const v = pm.collectionVariables; v.set('pageId',d.id); v.set('slug','home'); v.unset('pageDraft'); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Home template",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/home/template",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List pages",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/pages?limit=25",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create and select test page",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/pages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"{{scratchSlug}}\",\n  \"title\": \"QA landing\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 201', () => pm.expect(pm.response.code).to.eql(201));",
+                  "if (pm.response.code === 201) { const d = pm.response.json().data; const v = pm.collectionVariables; v.set('scratchId',d.id); v.set('pageId',d.id); v.set('slug',d.slug); v.unset('pageDraft'); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rename test page",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/content/pages/{{scratchId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"QA revised\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03  Page",
+      "item": [
+        {
+          "name": "Metadata",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/pages/{{pageId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "if (pm.response.code === 200) { const d = pm.response.json().data; const v = pm.collectionVariables; v.set('pageCurrent',JSON.stringify(d.published_version_id)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Load draft",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/pages/{{pageId}}/draft",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "if (pm.response.code === 200) { const d = pm.response.json().data; const v = pm.collectionVariables; v.set('pageDraft',JSON.stringify(d.content)); v.set('pageRevision',d.revision); v.set('pageETag',pm.response.headers.get('ETag')); v.set('pageOwner',d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Save full draft",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/content/pages/{{pageId}}/draft",
+            "body": {
+              "mode": "raw",
+              "raw": "{{draftJson}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "{{pageETag}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }",
+                  "const v=pm.collectionVariables; const doc=JSON.parse(v.get('pageDraft'));",
+                  "if (v.get('pageOwner') !== pm.variables.get('pageId')) { pm.execution.skipRequest(); }",
+                  "const title=pm.variables.get('heroTitle');",
+                  "if (title && doc.landing) doc.landing.hero.title=title;",
+                  "pm.variables.set('draftJson',JSON.stringify(doc));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "if (pm.response.code === 200) { const d = pm.response.json().data; const v = pm.collectionVariables; v.set('pageDraft',JSON.stringify(d.content)); v.set('pageRevision',d.revision); v.set('pageETag',pm.response.headers.get('ETag')); v.set('pageOwner',d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Preview",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/pages/{{pageId}}/preview",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/pages/{{pageId}}/submit",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedRevision\":{{pageRevision}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/pages/{{pageId}}/approve",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedRevision\":{{pageRevision}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/pages/{{pageId}}/reject",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedRevision\":{{pageRevision}}, \"comment\":\"Please revise the wording\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Versions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/pages/{{pageId}}/versions?limit=25",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Version detail",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/pages/{{pageId}}/versions/{{pageVersionId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Publish",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/pages/{{pageId}}/publish",
+            "body": {
+              "mode": "raw",
+              "raw": "{{publicationJson}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }",
+                  "const v=pm.collectionVariables;",
+                  "const payload={expectedRevision:Number(v.get('pageRevision')),expectedVersionId:JSON.parse(v.get('pageCurrent'))};",
+                  "const reason=pm.variables.get('publishReason'); if(reason) { payload.override=true; payload.reason=reason; }",
+                  "pm.variables.set('publicationJson',JSON.stringify(payload));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "if (pm.response.code === 200) { const d = pm.response.json().data; const v = pm.collectionVariables; v.set('pageCurrent',JSON.stringify(d.publishedVersionId)); if(d.publishedVersionId) v.set('pageVersionId',d.publishedVersionId); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unpublish",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/pages/{{pageId}}/unpublish",
+            "body": {
+              "mode": "raw",
+              "raw": "{{publicationJson}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }",
+                  "const v=pm.collectionVariables;",
+                  "const payload={expectedRevision:Number(v.get('pageRevision')),expectedVersionId:JSON.parse(v.get('pageCurrent'))};",
+                  "pm.variables.set('publicationJson',JSON.stringify(payload));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "if (pm.response.code === 200) { const d = pm.response.json().data; const v = pm.collectionVariables; v.set('pageCurrent',JSON.stringify(d.publishedVersionId)); if(d.publishedVersionId) v.set('pageVersionId',d.publishedVersionId); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rollback",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/pages/{{pageId}}/rollback",
+            "body": {
+              "mode": "raw",
+              "raw": "{{publicationJson}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }",
+                  "const v=pm.collectionVariables;",
+                  "const payload={expectedRevision:Number(v.get('pageRevision')),expectedVersionId:JSON.parse(v.get('pageCurrent'))};",
+                  "payload.versionId=pm.variables.get('pageVersionId'); payload.reason='Restore prior test version';",
+                  "pm.variables.set('publicationJson',JSON.stringify(payload));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "if (pm.response.code === 200) { const d = pm.response.json().data; const v = pm.collectionVariables; v.set('pageCurrent',JSON.stringify(d.publishedVersionId)); if(d.publishedVersionId) v.set('pageVersionId',d.publishedVersionId); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04  Navigation",
+      "item": [
+        {
+          "name": "Metadata",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/navigation",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "if (pm.response.code === 200) { const d = pm.response.json().data; const v = pm.collectionVariables; v.set('navigationCurrent',JSON.stringify(d.published_version_id)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Load draft",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/navigation/draft",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "if (pm.response.code === 200) { const d = pm.response.json().data; const v = pm.collectionVariables; v.set('navigationDraft',JSON.stringify(d.content)); v.set('navigationRevision',d.revision); v.set('navigationETag',pm.response.headers.get('ETag')); v.set('navigationOwner',d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Save full draft",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/content/navigation/draft",
+            "body": {
+              "mode": "raw",
+              "raw": "{{draftJson}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "{{navigationETag}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }",
+                  "const v=pm.collectionVariables; const doc=JSON.parse(v.get('navigationDraft'));",
+                  "pm.variables.set('draftJson',JSON.stringify(doc));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "if (pm.response.code === 200) { const d = pm.response.json().data; const v = pm.collectionVariables; v.set('navigationDraft',JSON.stringify(d.content)); v.set('navigationRevision',d.revision); v.set('navigationETag',pm.response.headers.get('ETag')); v.set('navigationOwner',d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Preview",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/navigation/preview",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/navigation/submit",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedRevision\":{{navigationRevision}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/navigation/approve",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedRevision\":{{navigationRevision}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/navigation/reject",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedRevision\":{{navigationRevision}}, \"comment\":\"Please revise the wording\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Versions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/navigation/versions?limit=25",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Version detail",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/navigation/versions/{{navigationVersionId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Publish",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/navigation/publish",
+            "body": {
+              "mode": "raw",
+              "raw": "{{publicationJson}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }",
+                  "const v=pm.collectionVariables;",
+                  "const payload={expectedRevision:Number(v.get('navigationRevision')),expectedVersionId:JSON.parse(v.get('navigationCurrent'))};",
+                  "const reason=pm.variables.get('publishReason'); if(reason) { payload.override=true; payload.reason=reason; }",
+                  "pm.variables.set('publicationJson',JSON.stringify(payload));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "if (pm.response.code === 200) { const d = pm.response.json().data; const v = pm.collectionVariables; v.set('navigationCurrent',JSON.stringify(d.publishedVersionId)); if(d.publishedVersionId) v.set('navigationVersionId',d.publishedVersionId); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unpublish",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/navigation/unpublish",
+            "body": {
+              "mode": "raw",
+              "raw": "{{publicationJson}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }",
+                  "const v=pm.collectionVariables;",
+                  "const payload={expectedRevision:Number(v.get('navigationRevision')),expectedVersionId:JSON.parse(v.get('navigationCurrent'))};",
+                  "pm.variables.set('publicationJson',JSON.stringify(payload));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "if (pm.response.code === 200) { const d = pm.response.json().data; const v = pm.collectionVariables; v.set('navigationCurrent',JSON.stringify(d.publishedVersionId)); if(d.publishedVersionId) v.set('navigationVersionId',d.publishedVersionId); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rollback",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/navigation/rollback",
+            "body": {
+              "mode": "raw",
+              "raw": "{{publicationJson}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }",
+                  "const v=pm.collectionVariables;",
+                  "const payload={expectedRevision:Number(v.get('navigationRevision')),expectedVersionId:JSON.parse(v.get('navigationCurrent'))};",
+                  "payload.versionId=pm.variables.get('navigationVersionId'); payload.reason='Restore prior test version';",
+                  "pm.variables.set('publicationJson',JSON.stringify(payload));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "if (pm.response.code === 200) { const d = pm.response.json().data; const v = pm.collectionVariables; v.set('navigationCurrent',JSON.stringify(d.publishedVersionId)); if(d.publishedVersionId) v.set('navigationVersionId',d.publishedVersionId); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05  Settings",
+      "item": [
+        {
+          "name": "Metadata",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/settings",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "if (pm.response.code === 200) { const d = pm.response.json().data; const v = pm.collectionVariables; v.set('settingsCurrent',JSON.stringify(d.published_version_id)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Load draft",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/settings/draft",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "if (pm.response.code === 200) { const d = pm.response.json().data; const v = pm.collectionVariables; v.set('settingsDraft',JSON.stringify(d.content)); v.set('settingsRevision',d.revision); v.set('settingsETag',pm.response.headers.get('ETag')); v.set('settingsOwner',d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Save full draft",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/content/settings/draft",
+            "body": {
+              "mode": "raw",
+              "raw": "{{draftJson}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "{{settingsETag}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }",
+                  "const v=pm.collectionVariables; const doc=JSON.parse(v.get('settingsDraft'));",
+                  "pm.variables.set('draftJson',JSON.stringify(doc));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "if (pm.response.code === 200) { const d = pm.response.json().data; const v = pm.collectionVariables; v.set('settingsDraft',JSON.stringify(d.content)); v.set('settingsRevision',d.revision); v.set('settingsETag',pm.response.headers.get('ETag')); v.set('settingsOwner',d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Preview",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/settings/preview",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/settings/submit",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedRevision\":{{settingsRevision}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/settings/approve",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedRevision\":{{settingsRevision}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/settings/reject",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expectedRevision\":{{settingsRevision}}, \"comment\":\"Please revise the wording\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Versions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/settings/versions?limit=25",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Version detail",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/settings/versions/{{settingsVersionId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Publish",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/settings/publish",
+            "body": {
+              "mode": "raw",
+              "raw": "{{publicationJson}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }",
+                  "const v=pm.collectionVariables;",
+                  "const payload={expectedRevision:Number(v.get('settingsRevision')),expectedVersionId:JSON.parse(v.get('settingsCurrent'))};",
+                  "const reason=pm.variables.get('publishReason'); if(reason) { payload.override=true; payload.reason=reason; }",
+                  "pm.variables.set('publicationJson',JSON.stringify(payload));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "if (pm.response.code === 200) { const d = pm.response.json().data; const v = pm.collectionVariables; v.set('settingsCurrent',JSON.stringify(d.publishedVersionId)); if(d.publishedVersionId) v.set('settingsVersionId',d.publishedVersionId); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unpublish",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/settings/unpublish",
+            "body": {
+              "mode": "raw",
+              "raw": "{{publicationJson}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }",
+                  "const v=pm.collectionVariables;",
+                  "const payload={expectedRevision:Number(v.get('settingsRevision')),expectedVersionId:JSON.parse(v.get('settingsCurrent'))};",
+                  "pm.variables.set('publicationJson',JSON.stringify(payload));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "if (pm.response.code === 200) { const d = pm.response.json().data; const v = pm.collectionVariables; v.set('settingsCurrent',JSON.stringify(d.publishedVersionId)); if(d.publishedVersionId) v.set('settingsVersionId',d.publishedVersionId); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rollback",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/settings/rollback",
+            "body": {
+              "mode": "raw",
+              "raw": "{{publicationJson}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }",
+                  "const v=pm.collectionVariables;",
+                  "const payload={expectedRevision:Number(v.get('settingsRevision')),expectedVersionId:JSON.parse(v.get('settingsCurrent'))};",
+                  "payload.versionId=pm.variables.get('settingsVersionId'); payload.reason='Restore prior test version';",
+                  "pm.variables.set('publicationJson',JSON.stringify(payload));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));",
+                  "if (pm.response.code === 200) { const d = pm.response.json().data; const v = pm.collectionVariables; v.set('settingsCurrent',JSON.stringify(d.publishedVersionId)); if(d.publishedVersionId) v.set('settingsVersionId',d.publishedVersionId); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06  Public (expects published resources)",
+      "item": [
+        {
+          "name": "Public pages/{{slug}}",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/public/pages/{{slug}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Public navigation",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/public/navigation",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Public settings",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/public/settings",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 200', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07  Manual account tests and cleanup",
+      "item": [
+        {
+          "name": "Request reset (default server has no mail)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/forgot-password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 503', () => pm.expect(pm.response.code).to.eql(503));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "reset-password",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/reset-password",
+            "body": {
+              "mode": "raw",
+              "raw": "{{accountJson}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }",
+                  "pm.variables.set('accountJson',JSON.stringify({token:pm.variables.get('accountToken'),password:pm.variables.get('newPassword')}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 204', () => pm.expect(pm.response.code).to.eql(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "accept-invite",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/accept-invite",
+            "body": {
+              "mode": "raw",
+              "raw": "{{accountJson}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }",
+                  "pm.variables.set('accountJson',JSON.stringify({token:pm.variables.get('accountToken'),password:pm.variables.get('newPassword')}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 204', () => pm.expect(pm.response.code).to.eql(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Archive unpublished test page",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/content/pages/{{scratchId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 204', () => pm.expect(pm.response.code).to.eql(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoke selected session",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/auth/sessions/{{sessionId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get('allowWrites') !== 'true') { console.warn('Enable allowWrites only on a test database'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 204', () => pm.expect(pm.response.code).to.eql(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/logout",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "description": "Send with the current refresh cookie to revoke the session. Clears saved token variables on HTTP 204."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP 204', () => pm.expect(pm.response.code).to.eql(204));",
+                  "if (pm.response.code === 204) { ['accessToken','accessExpiresAt','refreshExpiresAt'].forEach(key => pm.collectionVariables.set(key, '')); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "08  Health",
+      "item": [
+        {
+          "name": "Greet visitor and check CPU",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health?name=Deepak",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Healthy response', () => pm.response.to.have.status(200));",
+                  "pm.test('Greeting', () => pm.expect(pm.response.json().message).to.eql('Hello, Deepak!'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

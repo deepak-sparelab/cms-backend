@@ -1,0 +1,61 @@
+const express = require("express");
+const cookieParser = require("cookie-parser");
+const httpLogger = require("pino-http");
+const { authController } = require("./controllers/auth");
+const { contentController } = require("./controllers/content");
+const { health } = require("./controllers/health.ts");
+const authRoutes = require("./routes/AuthRoutes");
+const contentRoutes = require("./routes/ContentRoutes");
+const publicRoutes = require("./routes/PublicRoutes");
+const { errorHandler, fail } = require("./routes/http");
+
+function createApp(services) {
+  const app = express();
+  const auth = authController(services);
+  const content = contentController(services);
+
+  app.use(httpLogger({ genReqId: () => crypto.randomUUID(), autoLogging: false, wrapSerializers: false, serializers: {
+    req: req => ({ id: req.id, method: req.method })
+  } }));
+  app.use(require("cors")({ origin: services.config.origins ?? [], credentials: true, exposedHeaders: ["ETag"] }));
+  app.use(express.json({ limit: "1mb" }));
+  app.use(express.urlencoded({ extended: false }));
+  app.use(cookieParser());
+
+  app.get("/api/v1/health", health);
+  app.use("/api/v1/auth", authRoutes(auth));
+  app.use("/api/v1/public", publicRoutes(content));
+  app.use("/api/v1/content", auth.authenticate, contentRoutes(content));
+
+  app.use(() => fail(404, "NOT_FOUND", "Route not found"));
+  app.use(errorHandler);
+  return app;
+}
+
+function start(services) {
+  const port = process.env.PORT || 3000;
+  return createApp(services).listen(port, () => {
+    console.log("Server is running on http://localhost:" + port);
+  });
+}
+
+module.exports = { createApp, start };
+
+if (require.main === module) {
+  const { z } = require("zod");
+  const { database } = require("./db");
+  const env = z.object({
+    DATABASE_URL: z.url(),
+    JWT_SECRET: z.string().min(32),
+    SITE_ORIGIN: z.url(),
+  }).parse(process.env);
+  const config = {
+    origins: [new URL(env.SITE_ORIGIN).origin],
+    production: process.env.NODE_ENV === "production",
+    issuer: "sparelab-cms",
+    audience: "sparelab-editor",
+    keyId: "primary",
+    keys: new Map([["primary", new TextEncoder().encode(env.JWT_SECRET)]]),
+  };
+  start({ ...database(env.DATABASE_URL, console), config });
+}
