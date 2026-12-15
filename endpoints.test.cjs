@@ -35,9 +35,11 @@ test('only the SpareLab admin can edit and publish the homepage', async t => {
     return { data: result.data, tag: response.headers.get('etag') };
   }
 
-  const page = await fetch(base + '/admin/');
-  assert.match(await page.text(), /SpareLab Admin/);
-  assert.equal((await fetch(base + '/admin/admin.js')).status, 200);
+  for (const route of ['/admin', '/admin/', '/admin/index.html', '/admin/admin.js', '/admin/admin.css']) {
+    const response = await fetch(base + route, { redirect: 'manual' });
+    assert.equal(response.status, 404, route);
+    assert.equal((await response.json()).error.code, 'NOT_FOUND');
+  }
   await call('GET', 'content/home', 401);
   await call('POST', 'auth/login', 401, { email: 'other@example.org', password });
   await call('POST', 'auth/login', 401, { email, password: 'wrong' });
