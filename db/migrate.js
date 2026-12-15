@@ -4,54 +4,74 @@ const { join } = require('node:path');
 const argon2 = require('argon2');
 const { z } = require('zod');
 const { database, one } = require('./index');
-const { grants, permissions } = require('../models/access');
+const { initialHome } = require('../models/landing.ts');
+
+class SetupError extends Error {}
+
+async function selectAdmin(db, env, legacy) {
+  const email = env.BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase();
+  if (legacy) {
+    const { rows } = await db.query(`
+      SELECT u.id, u.email FROM users u
+      JOIN user_roles ur ON ur.user_id = u.id
+      JOIN roles r ON r.id = ur.role_id
+      WHERE r.key = 'super-admin' AND r.protected AND u.status = 'active'
+        AND u.password_hash IS NOT NULL`);
+    if (rows.length) {
+      const admin = email ? rows.find(user => user.email === email)
+        : rows.length === 1 ? rows[0] : null;
+      if (!admin) throw new SetupError('Set BOOTSTRAP_ADMIN_EMAIL to one existing active super-admin');
+      return admin;
+    }
+  }
+  const password = env.BOOTSTRAP_ADMIN_PASSWORD;
+  if (!z.email().safeParse(email).success || !z.string().min(12).max(256).safeParse(password).success) {
+    throw new SetupError('Set BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD (12-256 characters)');
+  }
+  const hash = await argon2.hash(password);
+  return one(db, "INSERT INTO users(email,password_hash,status) VALUES ($1,$2,'active') RETURNING id", [email, hash]);
+}
+
+async function migrate(db, env) {
+  await db.query('SELECT pg_advisory_xact_lock(470001)');
+  await db.query('CREATE TABLE IF NOT EXISTS cms_migrations(version int PRIMARY KEY)');
+  if (await one(db, 'SELECT 1 FROM cms_migrations WHERE version=2')) return;
+  const legacy = await one(db, 'SELECT 1 FROM cms_migrations WHERE version=1');
+  if (!legacy) {
+    const schema = await readFile(join(__dirname, 'schema.sql'), 'utf8');
+    if (db.exec) await db.exec(schema);
+    else await db.query(schema);
+  }
+
+  // A single row identifies the owner. Historical authors stay attached to their versions.
+  await db.query(`CREATE TABLE cms_admin (
+    singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+    user_id uuid NOT NULL REFERENCES users
+  )`);
+  const admin = await selectAdmin(db, env, legacy);
+  await db.query('INSERT INTO cms_admin(user_id) VALUES ($1)', [admin.id]);
+  if (legacy) {
+    await db.query('UPDATE sessions SET revoked_at=now() WHERE revoked_at IS NULL');
+  }
+  const home = await one(db, "INSERT INTO pages(slug,title) VALUES ('home','SpareLab') ON CONFLICT (slug) DO NOTHING RETURNING id");
+  if (home) {
+    await db.query('INSERT INTO page_drafts(page_id,content,schema_version) VALUES ($1,$2,1)', [home.id, initialHome()]);
+  }
+  await db.query('INSERT INTO cms_migrations VALUES (2)');
+}
 
 async function main() {
   if (existsSync('.env')) process.loadEnvFile();
   const { pool, transaction } = database(z.url().parse(process.env.DATABASE_URL), console);
   try {
-    await transaction(async (db) => {
-      await db.query('SELECT pg_advisory_xact_lock(470001)');
-      await db.query('CREATE TABLE IF NOT EXISTS cms_migrations(version int PRIMARY KEY)');
-      if (await one(db, 'SELECT 1 FROM cms_migrations WHERE version=1')) return;
-      await db.query(await readFile(join(__dirname, 'schema.sql'), 'utf8'));
-      await db.query('INSERT INTO permissions SELECT unnest($1::text[])', [permissions]);
-      for (const [key, values] of Object.entries(grants)) {
-        const role = await one(db, 'INSERT INTO roles(key,protected) VALUES ($1,$2) RETURNING id', [key, key === 'super-admin']);
-        await db.query('INSERT INTO role_permissions SELECT $1,unnest($2::text[])', [role.id, values]);
-      }
-      const reserved = { settings: { schemaVersion: 1, siteName: 'Sparelab' }, navigation: { schemaVersion: 1, items: [] } };
-      for (const [kind, content] of Object.entries(reserved)) {
-        const page = await one(db, 'INSERT INTO pages(slug,title,kind) VALUES ($1,$1,$1) RETURNING id', [kind]);
-        await db.query('INSERT INTO page_drafts(page_id,content,schema_version) VALUES ($1,$2,1)', [page.id, content]);
-      }
-      await db.query('INSERT INTO cms_migrations VALUES (1)');
-    });
-    await transaction(async db => {
-      const home = await one(db, "INSERT INTO pages(slug,title) VALUES ('home','SpareLab') ON CONFLICT (slug) DO NOTHING RETURNING id");
-      if (home) {
-        const content = require('../models/landing.ts').initialHome();
-        await db.query('INSERT INTO page_drafts(page_id,content,schema_version) VALUES ($1,$2,1)', [home.id, content]);
-      }
-    });
-    const email = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase();
-    const password = process.env.BOOTSTRAP_ADMIN_PASSWORD;
-    if (!email && !password) return;
-    z.email().parse(email);
-    z.string().min(12).max(256).parse(password);
-    await transaction(async (db) => {
-      await db.query('SELECT pg_advisory_xact_lock(470002)');
-      if (await one(db, 'SELECT 1 FROM user_roles JOIN roles ON roles.id=role_id WHERE protected')) return;
-      const hash = await argon2.hash(password, { type: argon2.argon2id });
-      const user = await one(db, "INSERT INTO users(email,password_hash,status) VALUES ($1,$2,'active') RETURNING id", [email, hash]);
-      await db.query('INSERT INTO user_roles SELECT $1,id FROM roles WHERE protected', [user.id]);
-    });
+    await transaction(db => migrate(db, process.env));
   } finally {
     await pool.end();
   }
 }
 
-main().catch((error) => {
-  console.error('Migration failed', error.code || error.name);
+module.exports = { migrate };
+if (require.main === module) main().catch(error => {
+  console.error('Migration failed', error instanceof SetupError ? error.message : error.code || error.name);
   process.exitCode = 1;
 });

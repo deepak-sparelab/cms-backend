@@ -1,7 +1,5 @@
 const { z, ZodError } = require('zod');
 const { MulterError } = require('multer');
-const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
-const { RedisStore } = require('rate-limit-redis');
 const { createHash } = require('node:crypto');
 
 function fail(status, code, message) {
@@ -12,36 +10,8 @@ function required(value) {
   return value;
 }
 const uuid = z.uuid();
-const pagination = { cursor: uuid.optional(), limit: z.coerce.number().int().min(1).max(100).default(25) };
 const digest = (value) => createHash('sha256').update(value).digest('hex');
 const send = (res, data, status = 200) => res.status(status).json({ data });
-function list(res, rows, limit) {
-  const data = rows.slice(0, limit);
-  return res.json({ data, meta: { nextCursor: rows.length > limit ? data.at(-1).id : null } });
-}
-function permit(key) {
-  return (req, res, next) => {
-    if (!req.user.permissions.includes(key)) fail(403, 'FORBIDDEN', 'Permission denied');
-    next();
-  };
-}
-function limiter(redis, prefix, limit, windowMs, keyGenerator) {
-  return rateLimit({
-    windowMs, limit, keyGenerator, standardHeaders: 'draft-8', legacyHeaders: false,
-    store: new RedisStore({ prefix: 'cms:limit:' + prefix + ':', sendCommand: async (...args) => {
-      try {
-        return await redis.sendCommand(args);
-      } catch {
-        fail(503, 'DEPENDENCY_UNAVAILABLE', 'Rate limiter unavailable');
-      }
-    } }),
-    handler: () => fail(429, 'RATE_LIMITED', 'Too many requests')
-  });
-}
-function accountKey(req) {
-  const email = req.body?.email;
-  return typeof email === 'string' ? digest(email.trim().toLowerCase()) : ipKeyGenerator(req.ip);
-}
 function errorHandler(error, req, res, next) {
   if (res.headersSent) return next(error);
   function respond(status, code, message, details) {
@@ -69,11 +39,4 @@ function errorHandler(error, req, res, next) {
   }
   return respond(500, 'INTERNAL_ERROR', 'An unexpected error occurred');
 }
-module.exports = { fail, required, uuid, pagination, digest, send, list, permit, limiter, accountKey, errorHandler };
-
-module.exports.documentKind = function documentKind(kind) {
-  return (req, res, next) => {
-    req.documentKind = kind;
-    next();
-  };
-};
+module.exports = { fail, required, uuid, digest, send, errorHandler };
