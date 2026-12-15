@@ -7,7 +7,7 @@ const authRoutes = require("./routes/AuthRoutes");
 const contentRoutes = require("./routes/ContentRoutes");
 const publicRoutes = require("./routes/PublicRoutes");
 const { errorHandler, fail } = require("./routes/http");
-const {cors}= require("cors")
+const cors= require("cors")
 
 
 
