@@ -10,5 +10,5 @@
     "noEmit": true,
     "rootDir": "."
   },
-  "include": ["models/landing.ts", "controllers/home.ts", "controllers/health.ts"]
+  "include": ["models/landing.ts", "controllers/health.ts"]
 }

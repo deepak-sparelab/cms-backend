@@ -45,38 +45,11 @@ const page = z.strictObject({ schemaVersion: z.literal(1), seo,
       ids.add(id);
     });
   });
-const schemas = {
-  page,
-  settings: z.strictObject({ schemaVersion: z.literal(1), siteName: heading.min(1), seo: seo.optional(), logoImageId: uuid.optional() }),
-  navigation: z.strictObject({ schemaVersion: z.literal(1), items: z.array(link).max(100) })
-};
 function parseContent(kind, value) {
+  if (kind !== 'page') throw new Error('Expected page content');
   if (Buffer.byteLength(JSON.stringify(value ?? null)) > 512 * 1024) {
     fail(413, 'PAYLOAD_TOO_LARGE', 'Content exceeds 512 KiB');
   }
-  return schemas[kind].parse(value);
+  return page.parse(value);
 }
-function walk(value, visit) {
-  if (Array.isArray(value)) return value.map(item => walk(item, visit));
-  if (value === null || typeof value !== 'object') return value;
-  return Object.fromEntries(Object.entries(value).map(([key, entry]) =>
-    /imageId$/i.test(key) ? visit(key, entry.toLowerCase()) : [key, walk(entry, visit)]));
-}
-function mediaIds(content) {
-  const ids = new Set();
-  walk(content, (key, id) => {
-    ids.add(id);
-    return [key, id];
-  });
-  return [...ids].sort();
-}
-async function lockMedia(db, ids) {
-  if (!ids.length) return;
-  const { rowCount } = await db.query("SELECT id FROM media WHERE id=ANY($1::uuid[]) AND status='ready' ORDER BY id FOR SHARE", [ids]);
-  if (rowCount !== ids.length) fail(422, 'INVALID_MEDIA_REFERENCE', 'Every referenced image must be ready');
-}
-async function references(db, ids, { draft = null, version = null }) {
-  if (draft) await db.query('DELETE FROM media_references WHERE draft_id=$1', [draft]);
-  if (ids.length) await db.query('INSERT INTO media_references(media_id,draft_id,version_id) SELECT unnest($1::uuid[]),$2,$3', [ids, draft, version]);
-}
-module.exports = { parseContent, mediaIds, walk, lockMedia, references };
+module.exports = { parseContent };

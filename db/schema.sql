@@ -1,12 +1,6 @@
-CREATE TABLE users(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), email text UNIQUE NOT NULL, password_hash text, status text NOT NULL DEFAULT 'invited' CHECK(status IN ('invited','active','disabled')), authz_version int NOT NULL DEFAULT 1, created_at timestamptz DEFAULT now());
-CREATE TABLE roles(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), key text UNIQUE NOT NULL, description text NOT NULL DEFAULT '', protected boolean NOT NULL DEFAULT false);
-CREATE TABLE permissions(key text PRIMARY KEY);
-CREATE TABLE user_roles(user_id uuid REFERENCES users, role_id uuid REFERENCES roles ON DELETE CASCADE, PRIMARY KEY(user_id,role_id));
-CREATE TABLE role_permissions(role_id uuid REFERENCES roles ON DELETE CASCADE, permission text REFERENCES permissions, PRIMARY KEY(role_id,permission));
+CREATE TABLE users(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), email text UNIQUE NOT NULL, password_hash text, status text NOT NULL DEFAULT 'active' CHECK(status IN ('active','disabled')), created_at timestamptz DEFAULT now());
 CREATE TABLE sessions(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL REFERENCES users, created_at timestamptz NOT NULL DEFAULT now(), expires_at timestamptz NOT NULL DEFAULT now()+interval '30 days', idle_expires_at timestamptz NOT NULL DEFAULT now()+interval '7 days', revoked_at timestamptz);
 CREATE INDEX sessions_user_expiry ON sessions(user_id,expires_at);
-CREATE TABLE refresh_tokens(token_hash text PRIMARY KEY, session_id uuid NOT NULL REFERENCES sessions ON DELETE CASCADE, expires_at timestamptz NOT NULL DEFAULT now()+interval '7 days', used_at timestamptz, replaced_by text REFERENCES refresh_tokens ON DELETE SET NULL);
-CREATE TABLE account_tokens(token_hash text PRIMARY KEY, user_id uuid NOT NULL REFERENCES users, kind text NOT NULL CHECK(kind IN ('invite','reset')), expires_at timestamptz NOT NULL, consumed_at timestamptz);
 CREATE TABLE pages(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), slug text UNIQUE NOT NULL, title text NOT NULL, kind text NOT NULL DEFAULT 'page' CHECK(kind IN ('page','settings','navigation')), draft_revision int NOT NULL DEFAULT 1, published_version_id uuid, archived_at timestamptz, updated_at timestamptz NOT NULL DEFAULT now());
 CREATE UNIQUE INDEX page_kind ON pages(kind) WHERE kind <> 'page';
 CREATE TABLE page_drafts(page_id uuid PRIMARY KEY REFERENCES pages, content jsonb NOT NULL, schema_version int NOT NULL, updated_by uuid REFERENCES users, updated_at timestamptz NOT NULL DEFAULT now());
@@ -14,7 +8,6 @@ CREATE TABLE page_versions(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), page_i
 ALTER TABLE pages ADD FOREIGN KEY(id,published_version_id) REFERENCES page_versions(page_id,id);
 CREATE FUNCTION protect_version() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'Versions are immutable'; END $$;
 CREATE TRIGGER immutable_version BEFORE UPDATE OR DELETE ON page_versions FOR EACH ROW EXECUTE FUNCTION protect_version();
-CREATE TABLE reviews(page_id uuid REFERENCES pages, draft_revision int, status text NOT NULL CHECK(status IN ('in_review','approved','rejected')), reviewer_id uuid REFERENCES users, comment text, updated_at timestamptz DEFAULT now(), PRIMARY KEY(page_id,draft_revision));
 CREATE TABLE media(id uuid PRIMARY KEY, object_key text UNIQUE NOT NULL, filename text NOT NULL, mime text, bytes int, width int, height int, checksum text, status text NOT NULL CHECK(status IN ('pending','ready','failed','deleting','deleted')), label text NOT NULL DEFAULT '', alt_text text NOT NULL, uploaded_by uuid NOT NULL REFERENCES users, created_at timestamptz NOT NULL DEFAULT now());
 CREATE INDEX media_status ON media(status,id);
 CREATE TABLE media_variants(media_id uuid REFERENCES media, variant int, object_key text UNIQUE NOT NULL, width int NOT NULL, height int NOT NULL, PRIMARY KEY(media_id,variant));

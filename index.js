@@ -1,5 +1,5 @@
 const express = require("express");
-const cookieParser = require("cookie-parser");
+const path = require("node:path");
 const httpLogger = require("pino-http");
 const { authController } = require("./controllers/auth");
 const { contentController } = require("./controllers/content");
@@ -19,13 +19,19 @@ function createApp(services) {
   } }));
   app.use(require("cors")({ origin: services.config.origins ?? [], credentials: true, exposedHeaders: ["ETag"] }));
   app.use(express.json({ limit: "1mb" }));
-  app.use(express.urlencoded({ extended: false }));
-  app.use(cookieParser());
+  if (process.env.RENDER === "true") app.set("trust proxy", 1);
+  app.use("/admin", require("helmet")({
+    contentSecurityPolicy: { directives: { frameAncestors: ["'none'"], upgradeInsecureRequests: null } }
+  }), express.static(path.join(__dirname, "admin")));
+  app.use(["/api/v1/content", "/api/v1/auth"], (_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  });
 
   app.get("/api/v1/health", health);
   app.use("/api/v1/auth", authRoutes(auth));
   app.use("/api/v1/public", publicRoutes(content));
-  app.use("/api/v1/content", auth.authenticate, contentRoutes(content));
+  app.use("/api/v1/content", contentRoutes(content, auth.authenticate));
 
   app.use(() => fail(404, "NOT_FOUND", "Route not found"));
   app.use(errorHandler);
@@ -53,7 +59,6 @@ if (require.main === module) {
     origins: [new URL(env.SITE_ORIGIN).origin],
     production: process.env.NODE_ENV === "production",
     issuer: "sparelab-cms",
-    audience: "sparelab-editor",
     keyId: "primary",
     keys: new Map([["primary", new TextEncoder().encode(env.JWT_SECRET)]]),
   };

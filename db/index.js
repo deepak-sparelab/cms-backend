@@ -35,7 +35,4 @@ async function audit(db, req, action, type, id = null, metadata = {}) {
     [req.user?.id ?? null, action, type, id, req.id, metadata]);
 }
 
-async function enqueue(db, type, payload) {
-  await db.query('INSERT INTO outbox(event_type,payload) VALUES ($1,$2)', [type, payload]);
-}
-module.exports = { database, one, audit, enqueue };
+module.exports = { database, one, audit };

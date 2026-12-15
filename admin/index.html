@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>SpareLab Admin</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script src="/admin/admin.js" defer></script>
+</head>
+<body>
+  <header><strong>Spare<span>Lab</span></strong> <small>ADMIN</small>
+    <button id="logout" hidden>Sign out</button>
+  </header>
+  <main>
+    <form id="login">
+      <p class="eyebrow">SPARELAB ADMIN</p>
+      <h1>Sign in</h1>
+      <label>Email<input name="email" type="email" autocomplete="username" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary">Sign in</button>
+    </form>
+    <section id="editor" hidden>
+      <div class="toolbar">
+        <h1>Homepage</h1>
+        <button id="save">Save draft</button>
+        <button id="publish" class="primary">Publish</button>
+      </div>
+      <div class="workspace">
+        <nav aria-label="Homepage sections"></nav>
+        <article><h2></h2><div id="fields"></div></article>
+      </div>
+    </section>
+    <p id="status" role="status"></p>
+  </main>
+</body>
+</html>
