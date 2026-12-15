@@ -53,3 +53,27 @@ test('health greets visitors and reports CPU and uptime without authentication',
     }
   }
 });
+
+test('public homepage allows cross-origin reads while admin routes restrict credentials', async t => {
+  const admin = 'https://admin.example.com';
+  const server = createApp({ config: { origins: [admin] }, pool: { query: async () => ({ rows: [] }) } }).listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await require('node:events').once(server, 'listening');
+  const base = 'http://127.0.0.1:' + server.address().port + '/api/v1/';
+  const headers = { Origin: 'https://landing.example.com' };
+  const url = base + 'public/pages/home';
+  const page = await fetch(url, { headers });
+  assert.equal(page.status, 404);
+  assert.equal(page.headers.get('access-control-allow-origin'), '*');
+  assert.equal(page.headers.get('access-control-allow-credentials'), null);
+  const preflight = await fetch(url, { method: 'OPTIONS', headers: { ...headers, 'Access-Control-Request-Method': 'GET' } });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('access-control-allow-methods'), 'GET,HEAD');
+  for (const path of ['content/home', 'auth/login']) {
+    const blocked = await fetch(base + path, { method: 'OPTIONS', headers });
+    assert.equal(blocked.headers.get('access-control-allow-origin'), null);
+    const allowed = await fetch(base + path, { method: 'OPTIONS', headers: { Origin: admin } });
+    assert.equal(allowed.headers.get('access-control-allow-origin'), admin);
+    assert.equal(allowed.headers.get('access-control-allow-credentials'), 'true');
+  }
+});

@@ -16,7 +16,12 @@ function createApp(services) {
   app.use(httpLogger({ genReqId: () => crypto.randomUUID(), autoLogging: false, wrapSerializers: false, serializers: {
     req: req => ({ id: req.id, method: req.method })
   } }));
-  app.use(require("cors")({ origin: services.config.origins ?? [], credentials: true, exposedHeaders: ["ETag"] }));
+  const publicCors = { origin: "*", methods: ["GET", "HEAD"], exposedHeaders: ["ETag"] };
+  const adminCors = { origin: services.config.origins ?? [], credentials: true, exposedHeaders: ["ETag"] };
+  app.use(require("cors")((req, done) => {
+    const homepage = /^\/api\/v1\/public\/pages\/home\/?$/.test(req.path);
+    done(null, homepage ? publicCors : adminCors);
+  }));
   app.use(express.json({ limit: "1mb" }));
   if (process.env.RENDER === "true") app.set("trust proxy", 1);
   app.use(["/api/v1/content", "/api/v1/auth"], (_req, res, next) => {
