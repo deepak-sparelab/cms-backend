@@ -2,7 +2,7 @@
 
 Run `npm test` with Node 24. Tests create disposable databases and do not use your .env file.
 
-For a manual check, open the backend at /admin/ or import SpareLab.postman_collection.json.
+For a manual check, import SpareLab.postman_collection.json.
 Use a local or staging database. Set baseUrl to the backend origin including /api/v1.
 Supply email and password as private Postman environment values. Never export a populated environment.
 The login and draft requests store temporary values in the active environment.
