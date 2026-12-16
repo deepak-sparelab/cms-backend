@@ -1,13 +1,45 @@
+# Node dependencies, builds and test output
 node_modules/
 dist/
 coverage/
+.nyc_output/
+*.tsbuildinfo
+.cache/
+
+# Local configuration and credentials
 .env
 .env.*
 !.env.example
+*.postman_environment.json
+*.pem
+*.key
+*.p12
+*.pfx
 
-QA-CHECKLIST.html
-FRONTEND-PRD.md
+# Temporary files, exports and logs
+/tmp/
+/temp/
+/backups/
+*.log
+*.zip
+*.tar.gz
+*.dump
+*.backup
+*.sql.gz
+/*.sql
+/home-draft-*.json
 
-docs/README.MD
-Sparelab.postman_collection.json
+# Local planning documents and preview material
+/QA-CHECKLIST.html
+/FRONTEND-PRD.md
+/docs/README.md
+/docs/landing-colors.md
+/docs/preview-setup.md
+/SpareLab.postman_collection.json
 
+# Editor and operating system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp

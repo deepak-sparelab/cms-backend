@@ -7,9 +7,7 @@ const authRoutes = require("./routes/AuthRoutes");
 const contentRoutes = require("./routes/ContentRoutes");
 const publicRoutes = require("./routes/PublicRoutes");
 const { errorHandler, fail } = require("./routes/http");
-const cors= require("cors")
-
-
+const cors = require("cors");
 
 function createApp(services) {
   const app = express();
@@ -21,9 +19,9 @@ function createApp(services) {
   } }));
   const publicCors = { origin: "*", methods: ["GET", "HEAD"], exposedHeaders: ["ETag"] };
   const adminCors = { origin: services.config.origins ?? [], credentials: true, exposedHeaders: ["ETag"] };
-  app.use(require("cors")((req, done) => {
-    const homepage = /^\/api\/v1\/public\/pages\/home\/?$/.test(req.path);
-    done(null, homepage ? publicCors : adminCors);
+  app.use(cors((req, done) => {
+    const homepage = /^\/api\/v1\/public\/pages\/home(?:\/design)?\/?$/.test(req.path);
+    done(null, homepage || req.path.startsWith("/api/v1/public/vehicles") ? publicCors : adminCors);
   }));
   app.use(express.json({ limit: "1mb" }));
   if (process.env.RENDER === "true") app.set("trust proxy", 1);
@@ -31,8 +29,6 @@ function createApp(services) {
     res.set("Cache-Control", "no-store");
     next();
   });
-
-  app.use(cors())
 
   app.get("/api/v1/health", health);
   app.use("/api/v1/auth", authRoutes(auth));
@@ -56,13 +52,22 @@ module.exports = { createApp, start };
 if (require.main === module) {
   const { z } = require("zod");
   const { database } = require("./db");
+  const originUrl = z.url({ protocol: /^https?$/ });
   const env = z.object({
     DATABASE_URL: z.url(),
     JWT_SECRET: z.string().min(32),
-    SITE_ORIGIN: z.url(),
-  }).parse(process.env);
+    SITE_ORIGIN: originUrl,
+    ADMIN_ORIGINS: z.string().optional(),
+  }).parse({
+    ...process.env,
+    SITE_ORIGIN: process.env.NODE_ENV === "production"
+      ? process.env.RENDER_EXTERNAL_URL || process.env.SITE_ORIGIN
+      : process.env.SITE_ORIGIN || "http://localhost:3000",
+  });
   const config = {
-    origins: [new URL(env.SITE_ORIGIN).origin],
+    origins: [env.SITE_ORIGIN, ...(env.ADMIN_ORIGINS ?? "").split(",")]
+      .map(value => value.trim()).filter(Boolean)
+      .map(value => new URL(originUrl.parse(value)).origin),
     production: process.env.NODE_ENV === "production",
     issuer: "sparelab-cms",
     keyId: "primary",

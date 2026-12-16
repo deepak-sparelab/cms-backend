@@ -1,7 +1,10 @@
 const { z }: typeof import('zod') = require('zod');
 const defaults: typeof import('../db/landing.json') = require('../db/landing.json');
 
-export type Landing = typeof defaults;
+const vehicles = ['default', 'audi', 'mercedes-benz', 'mg'] as const;
+const color = z.string().regex(/^#[a-fA-F0-9]{6}$/);
+const palette = z.strictObject({ brand: color, darkBrand: color, sectionBackground: color });
+export type Landing = typeof defaults & { vehicleModel?: typeof vehicles[number]; palette?: import("zod").infer<typeof palette> };
 
 // Preserve the exact field names consumed by the Next.js components.
 const text = z.string().max(4000).refine(s => !/[<>\u0000]/.test(s), 'Use plain text');
@@ -36,9 +39,12 @@ function schemaFor(sample: unknown, key = '', siblings: unknown[] = []): import(
     return z.array(item).min(1).max(100);
   }
   if (typeof sample === 'object' && sample !== null) {
-    return z.strictObject(Object.fromEntries(
+    const fields = Object.fromEntries(
       Object.entries(sample).map(([name, value]) => [name, schemaFor(value, name, siblings)])
-    ));
+    );
+    if (sample === defaults) fields.palette = palette.optional();
+    if (sample === defaults) fields.vehicleModel = z.enum(vehicles).optional();
+    return z.strictObject(fields);
   }
   if (typeof sample === 'number') return z.int().min(key === 'quantity' ? 1 : 0).max(1_000_000_000);
   if (key === 'icon' || key === 'id') {

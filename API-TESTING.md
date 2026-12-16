@@ -2,7 +2,7 @@
 
 Run `npm test` with Node 24. Tests create disposable databases and do not use your .env file.
 
-For a manual check, import SpareLab.postman_collection.json.
+For manual checks, use the endpoints below or import SpareLab.postman_collection.json if you have a local copy.
 Use a local or staging database. Set baseUrl to the backend origin including /api/v1.
 Supply email and password as private Postman environment values. Never export a populated environment.
 The login and draft requests store temporary values in the active environment.
@@ -10,7 +10,8 @@ The login and draft requests store temporary values in the active environment.
 | Method | Path | Expected result |
 | --- | --- | --- |
 | GET | /health | 200, status ok |
-| POST | /auth/login | 200, one-hour Bearer accessToken |
+| POST | /auth/login | 200, 15-minute Bearer accessToken and HttpOnly cookie |
+| POST | /auth/refresh | 200, send the current cookie and replace both tokens |
 | GET | /content/home | 200, home id |
 | GET | /content/pages/:id/draft | 200, content, revision and ETag |
 | PUT | /content/pages/:id/draft | 200, new revision and ETag |

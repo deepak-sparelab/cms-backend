@@ -8,7 +8,7 @@ The public site uses GET /api/v1/public/pages/home. Before the first publication
 Use Node 24 and PostgreSQL. Install with `npm ci`. Copy .env.example to .env locally. Set DATABASE_URL, SITE_ORIGIN and a random JWT_SECRET of at least 32 characters.
 On a fresh installation set BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD (12 to 256 characters). Run `node db/migrate.js`. Remove the bootstrap credentials after successful setup. Start locally with `node --env-file=.env index.js`.
 
-For Render use `node db/migrate.js && node index.js` as the start command. Visit /admin/ on the backend domain. Sign in again after an hour or a page reload. Refreshing discards unsaved edits.
+Development defaults to `http://localhost:3000`. With `NODE_ENV=production`, the backend uses `RENDER_EXTERNAL_URL` as its site origin and falls back to `SITE_ORIGIN` if unavailable. For Render use `node db/migrate.js && node index.js` as the start command. Open /admin on the frontend. Set ADMIN_ORIGINS to include its exact origin. Run node db/migrate.js before starting the updated API to add the session refresh hash (migration 3). Access JWTs last 15 minutes. POST /api/v1/auth/refresh rotates a single-use HttpOnly cookie and returns a new JWT. Sessions expire after seven idle days or 30 days total. Use HTTPS in production. Refreshing discards unsaved edits.
 
 ## Upgrade
 
