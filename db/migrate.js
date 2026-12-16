@@ -35,7 +35,16 @@ async function selectAdmin(db, env, legacy) {
 async function migrate(db, env) {
   await db.query('SELECT pg_advisory_xact_lock(470001)');
   await db.query('CREATE TABLE IF NOT EXISTS cms_migrations(version int PRIMARY KEY)');
-  if (await one(db, 'SELECT 1 FROM cms_migrations WHERE version=2')) return;
+  if (await one(db, 'SELECT 1 FROM cms_migrations WHERE version=3')) return;
+  if (!await one(db, 'SELECT 1 FROM cms_migrations WHERE version=2')) {
+    await setupAdmin(db, env);
+  }
+  await db.query('ALTER TABLE sessions ADD COLUMN refresh_hash text');
+  await db.query('CREATE UNIQUE INDEX sessions_refresh_hash ON sessions(refresh_hash)');
+  await db.query('INSERT INTO cms_migrations VALUES (3)');
+}
+
+async function setupAdmin(db, env) {
   const legacy = await one(db, 'SELECT 1 FROM cms_migrations WHERE version=1');
   if (!legacy) {
     const schema = await readFile(join(__dirname, 'schema.sql'), 'utf8');

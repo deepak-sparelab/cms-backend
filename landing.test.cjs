@@ -76,4 +76,40 @@ test('public homepage allows cross-origin reads while admin routes restrict cred
     assert.equal(allowed.headers.get('access-control-allow-origin'), admin);
     assert.equal(allowed.headers.get('access-control-allow-credentials'), 'true');
   }
+  const login = base + 'auth/login';
+  const options = await fetch(login, { method: 'OPTIONS', headers: {
+    Origin: admin, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type'
+  } });
+  assert.equal(options.headers.get('access-control-allow-origin'), admin);
+  assert.match(options.headers.get('access-control-allow-methods'), /POST/);
+  assert.equal(options.headers.get('access-control-allow-headers'), 'content-type');
+  for (const origin of [admin, headers.Origin]) {
+    const result = await fetch(login, {
+      method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'test@example.com', password: 'invalid' })
+    });
+    assert.equal(result.status, origin === admin ? 401 : 403);
+    assert.equal(result.headers.get('access-control-allow-origin'), origin === admin ? admin : null);
+    if (origin === admin) assert.equal(result.headers.get('access-control-allow-credentials'), 'true');
+  }
+});
+
+test('vehicle presets are optional and cannot point to arbitrary assets', () => {
+  const home = initialHome();
+  assert.equal(parseContent('page', home).landing.vehicleModel, undefined);
+  for (const id of ['default', ...require('./routes/vehicles').presets]) {
+    home.landing.vehicleModel = id;
+    assert.equal(parseContent('page', home).landing.vehicleModel, id);
+  }
+  home.landing.vehicleModel = 'https://invalid.example/model.glb';
+  assert.throws(() => parseContent('page', home));
+});
+
+test('landing palettes preserve hex colors and reject CSS expressions', () => {
+  const home = initialHome();
+  const palette = { brand: '#1555bd', darkBrand: '#91caff', sectionBackground: '#f3f8ff' };
+  home.landing.palette = palette;
+  assert.deepEqual(parseContent('page', home).landing.palette, palette);
+  palette.brand = 'url(example)';
+  assert.throws(() => parseContent('page', home));
 });

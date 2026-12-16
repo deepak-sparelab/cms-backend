@@ -68,6 +68,24 @@ function contentController({ pool, transaction }) {
       });
       send(res, { id, publishedVersionId: result.id, version: result.version_number });
     },
+    async design(req, res) {
+      const row = required(await one(pool, `SELECT d.design, v.content->'landing'->'palette' AS palette
+        FROM cms_landing_design d
+        LEFT JOIN pages p ON p.slug=d.slug AND p.kind='page' AND p.archived_at IS NULL
+        LEFT JOIN page_versions v ON v.id=p.published_version_id
+        WHERE d.slug='home'`));
+      res.set('Cache-Control', 'no-cache');
+      if (!row.palette || req.query.base === '1') return send(res, row.design);
+      const { brand, darkBrand, sectionBackground } = row.palette;
+      const accents = color => ({
+        '--green': color, '--green-dark': color, '--heading-accent': color,
+        '--accent-strong': color, '--color-brand-500': color, '--color-brand-600': color
+      });
+      send(res, {
+        light: { ...row.design.light, ...accents(brand), '--mint-bg': sectionBackground },
+        dark: { ...row.design.dark, ...accents(darkBrand) }
+      });
+    },
     async public(req, res) {
       const row = required(await one(pool, `SELECT v.id,v.version_number,v.content,v.created_at
         FROM pages p JOIN page_versions v ON v.id=p.published_version_id WHERE ${home}`));

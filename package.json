@@ -7,6 +7,7 @@
   "type": "commonjs",
   "main": "index.js",
   "scripts": {
+    "start":"node --env-file=.env index.js",
     "test": "tsc --noEmit && node --test landing.test.cjs endpoints.test.cjs",
     "typecheck": "tsc --noEmit",
     "test:api": "node --test --test-reporter=spec endpoints.test.cjs"
